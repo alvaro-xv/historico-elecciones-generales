@@ -1,0 +1,11 @@
+{
+  "name": "historico-elecciones-generales",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "datos": "python3 pipeline/make_json.py data public/data/historico.json Elecciones-Congreso.xlsx"
+  },
+  "devDependencies": { "wrangler": "^4" }
+}

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Histórico de elecciones generales · 1977-2023</title>
+<meta name="description" content="Evolución de escaños, votos y participación (14:00, 18:00 y final) en las elecciones generales de España desde 1977. Datos oficiales del Ministerio del Interior.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="cab">
+  <div class="cab-in">
+    <div>
+      <h1>Elecciones generales · 1977-2023</h1>
+      <p class="sub">Escaños, votos y participación del Congreso de los Diputados</p>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Secciones">
+      <button role="tab" id="t-part" aria-selected="true" aria-controls="p-part" data-tab="part">Participación</button>
+      <button role="tab" id="t-esc" aria-selected="false" aria-controls="p-esc" data-tab="esc">Escaños y votos</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <p id="error" class="error" hidden></p>
+
+  <section id="p-part" role="tabpanel" aria-labelledby="t-part">
+    <div class="barra">
+      <label class="campo">Ámbito
+        <select id="sel-prov"></select>
+      </label>
+      <p class="nota">Participación acumulada a las 14:00, a las 18:00 y al cierre, sobre el censo total (incluye el voto CERA).</p>
+    </div>
+    <div id="kpis" class="kpis"></div>
+    <div class="panel">
+      <h2 id="h-part">Participación por hora</h2>
+      <div class="lienzo"><canvas id="ch-part" role="img" aria-label="Gráfico de líneas de participación a las 14:00, 18:00 y final en cada elección general"></canvas></div>
+      <details class="tabla-det"><summary>Ver como tabla</summary><div class="tabla-wrap" id="tab-part"></div></details>
+    </div>
+  </section>
+
+  <section id="p-esc" role="tabpanel" aria-labelledby="t-esc" hidden>
+    <div class="barra">
+      <div class="seg" role="group" aria-label="Magnitud">
+        <button data-m="e" aria-pressed="true">Escaños</button>
+        <button data-m="v" aria-pressed="false">Votos</button>
+        <button data-m="p" aria-pressed="false">% de votos válidos</button>
+      </div>
+      <p class="nota" id="nota-esc"></p>
+    </div>
+    <div class="panel">
+      <h2 id="h-esc">Evolución de escaños</h2>
+      <div id="chips" class="chips" aria-label="Partidos mostrados"></div>
+      <div class="lienzo alto"><canvas id="ch-esc" role="img" aria-label="Gráfico de líneas con la evolución por partido en cada elección general"></canvas></div>
+      <details class="tabla-det"><summary>Ver como tabla</summary><div class="tabla-wrap" id="tab-esc"></div></details>
+    </div>
+    <details class="panel otros">
+      <summary>Otros partidos con representación alguna vez</summary>
+      <div id="chips-otros" class="chips"></div>
+      <p class="nota">Los colores de estos partidos no se han comprobado para daltonismo: usa la leyenda y la tabla para distinguirlos.</p>
+    </details>
+  </section>
+</main>
+
+<footer class="pie">
+  <p><strong>Fuente:</strong> Ministerio del Interior (infoelectoral.interior.gob.es), ficheros de descarga y datos abiertos de Elecciones al Congreso. Sin datos de 2026.</p>
+  <p><strong>Cómo leerlo:</strong> la participación final es la definitiva oficial (con CERA), por eso es unos 4 puntos menor que la provisional de la noche electoral. Los avances de las 14:00 y las 18:00 se calculan sobre el censo total; en 1977 no hay avances, y los de 1979 por provincia parecen venir redondeados al punto.</p>
+  <p><strong>Partidos:</strong> las series unen marcas sucesivas de un mismo espacio (por ejemplo AP/PP, o Podemos/Unidas Podemos/Sumar). Es una agrupación editorial; consulta el detalle al pasar el ratón o en la tabla. Un hueco en la línea significa que no concurrió.</p>
+</footer>
+
+<script src="vendor/chart.umd.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
