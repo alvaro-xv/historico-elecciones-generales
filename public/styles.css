@@ -110,3 +110,5 @@ dialog#modal-prov::backdrop{background:#000a}
 .hs{width:34px;height:30px;border:2px solid transparent;border-radius:6px;cursor:pointer;color:#0b0d10;font:600 11px inherit}
 .hs.act{border-color:var(--text)}
 .hemi-big.int{font-size:26px}
+td.esc{position:relative;min-width:90px}.barra-e{position:absolute;left:0;bottom:2px;height:3px;border-radius:2px;opacity:.9}
+td.dif{position:relative;min-width:150px}.dif .bd{position:absolute;bottom:2px;height:4px;border-radius:2px}.dif .dv{position:relative}td.pos{color:#7bd88f}td.neg{color:#ff8a8a}

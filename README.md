@@ -54,3 +54,5 @@ Mapa por provincia con ganador, comparador entre dos elecciones y participación
 - **¿Y si…?**: hemiciclo simulado con la línea de mayoría (176), tooltip por partido y, en el hueco central, el resultado real en versión simplificada (anillo).
 - **Provincias**: mapa real de las 52 provincias (Canarias en recuadro, Ceuta y Melilla con círculo), deslizador de elección y modal al pulsar una provincia con participación, votos, escaños, listas y la serie histórica del ganador.
 - Geometría: paquete npm `es-atlas` (MIT), convertida a SVG con `pipeline/make_mapa.mjs` (requiere `npm i es-atlas topojson-client d3-geo`). `make_sim.py` añade escaños reales y blancos por provincia.
+- **Provincias**: el modal y el bocadillo del mapa muestran escaños por lista y los que aporta la provincia (con su peso sobre 350).
+- **Comparar**: pestaña para comparar dos elecciones (participación, votos, % y escaños por partido, con diferencias).

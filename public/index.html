@@ -20,6 +20,7 @@
       <button role="tab" id="t-esc" aria-selected="false" aria-controls="p-esc" data-tab="esc">Escaños y votos</button>
       <button role="tab" id="t-sim" aria-selected="false" aria-controls="p-sim" data-tab="sim">¿Y si…?</button>
       <button role="tab" id="t-map" aria-selected="false" aria-controls="p-map" data-tab="map">Provincias</button>
+      <button role="tab" id="t-cmp" aria-selected="false" aria-controls="p-cmp" data-tab="cmp">Comparar</button>
     </nav>
   </div>
 </header>
@@ -122,6 +123,19 @@
       <div id="map" class="mapa" aria-label="Mapa de provincias de España coloreado por la lista más votada. Pulsa una provincia para ver sus datos."></div>
       <p class="nota">Pulsa una provincia para ver todos sus datos. Canarias, Ceuta y Melilla están en su posición geográfica o en recuadro; Ceuta y Melilla se destacan con un círculo.</p>
       <details class="tabla-det"><summary>Ver como tabla</summary><div class="tabla-wrap" id="tab-map"></div></details>
+    </div>
+  </section>
+
+  <section id="p-cmp" role="tabpanel" aria-labelledby="t-cmp" hidden>
+    <div class="barra controles">
+      <label class="campo">Elección A<select id="cmp-a"></select></label>
+      <label class="campo">Elección B<select id="cmp-b"></select></label>
+      <p class="nota">Compara dos elecciones cualesquiera: la diferencia es B menos A.</p>
+    </div>
+    <div id="cmp-kpis" class="kpis"></div>
+    <div class="panel">
+      <h2 id="h-cmp">Comparación</h2>
+      <div class="tabla-wrap" id="tab-cmp"></div>
     </div>
   </section>
 
