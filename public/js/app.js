@@ -13,6 +13,35 @@ const etiqueta = (e) => [e.mes, String(e.anio)];
 const titulo = (e) => `${e.mes} ${e.anio}`;
 const mesCompleto = { ene: 'enero', feb: 'febrero', mar: 'marzo', abr: 'abril', may: 'mayo', jun: 'junio', jul: 'julio', ago: 'agosto', sep: 'septiembre', oct: 'octubre', nov: 'noviembre', dic: 'diciembre' };
 
+// bocadillo flotante para hemiciclos y mapa
+const tip = document.getElementById('tip');
+function ligaTip(cont, attr, html) {
+  let ult = null;
+  const quita = () => { tip.hidden = true; ult = null; cont.classList.remove('hov'); cont.querySelectorAll('.on').forEach((n) => n.classList.remove('on')); };
+  const mueve = (e) => {
+    const el = e.target.closest?.(`[${attr}]`);
+    if (!el || !cont.contains(el)) { quita(); return; }
+    const key = el.getAttribute(attr) + (el.dataset.real || '');
+    if (key !== ult) {
+      ult = key;
+      tip.innerHTML = html(el.getAttribute(attr), !!el.dataset.real);
+      cont.classList.add('hov');
+      cont.querySelectorAll('.on').forEach((n) => n.classList.remove('on'));
+      cont.querySelectorAll(`[${attr}="${CSS.escape(el.getAttribute(attr))}"]`).forEach((n) => { if (!!n.dataset.real === !!el.dataset.real) n.classList.add('on'); });
+    }
+    tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    let x = e.clientX + 14, y = e.clientY + 14;
+    if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+    if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+    tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px';
+  };
+  cont.addEventListener('mousemove', mueve);
+  cont.addEventListener('mouseleave', quita);
+  cont.addEventListener('click', (e) => { if (e.pointerType === 'touch' || e.detail === 0) mueve(e); });
+}
+const tipHtml = (nombre, color, filas) => `<div class="tt"><i style="background:${color}"></i><b>${nombre}</b></div>${filas.map(([k, v]) => `<div class="tr"><span>${k}</span><span>${v}</span></div>`).join('')}`;
+
 // línea vertical al pasar el ratón
 const cruz = {
   id: 'cruz',
@@ -152,6 +181,9 @@ function pintaChips() {
 
 function renderEsc() {
   const { d, m } = state;
+  const h = m === 'h';
+  $('#pn-hemi').hidden = !h; $('#pn-lineas').hidden = h; $('#pn-otros').hidden = h;
+  if (h) { $('#nota-esc').textContent = 'Escaños de cada partido en la elección elegida. Pasa el ratón por un partido para ver sus datos.'; renderHemi(); return; }
   const cfg = M[m];
   $('#h-esc').textContent = cfg.titulo;
   $('#nota-esc').textContent = m === 'p'
@@ -177,10 +209,12 @@ function renderEsc() {
 }
 
 
+let HEMI = {};
 function renderHemi() {
   const { d } = state;
   const e = d.elecciones.find((x) => x.id === $('#sel-hemi').value);
-  const items = d.familias.map((f) => ({ id: f.id, nombre: f.nombre, color: f.color, escanos: d.resultados[f.id]?.[e.id]?.e || 0 }));
+  const items = d.familias.map((f) => { const r = d.resultados[f.id]?.[e.id]; return { id: f.id, nombre: f.nombre, color: f.color, escanos: r?.e || 0, votos: r?.v || 0 }; });
+  HEMI = Object.fromEntries(items.map((x) => [x.id, { ...x, pct: (100 * x.votos) / e.validos }]));
   const seats = escanosOrdenados(items);
   const lider = [...items].sort((a, b) => b.escanos - a.escanos)[0];
   $('#h-hemi').textContent = `Hemiciclo · ${mesCompleto[e.mes]} de ${e.anio}`;
@@ -202,6 +236,7 @@ const PRESETS = [
   { id: 'gan', t: 'El ganador se lo lleva todo', d: 'Al estilo del colegio electoral de EE. UU.', tipo: 'ganador', met: 'dhondt', umb: 0 },
 ];
 let SIM = null;
+let SIMTIP = null;
 
 async function cargaSim() {
   if (SIM) return;
@@ -218,6 +253,14 @@ async function cargaSim() {
     return b;
   }));
   ['#sim-el', '#sim-tipo', '#sim-met', '#sim-umb'].forEach((s) => $(s).addEventListener('change', renderSim));
+  ligaTip($('#hemi-sim'), 'data-k', (k, esReal) => {
+    const { e, real, sim } = SIMTIP, v = e.nac[k] || 0;
+    return tipHtml(e.listas[k][0], e.listas[k][1], [
+      [esReal ? 'Escaños reales' : 'Escaños simulados', `<b>${esReal ? real[k] || 0 : sim[k] || 0}</b>`],
+      [esReal ? 'Escaños simulados' : 'Escaños reales', esReal ? sim[k] || 0 : real[k] || 0],
+      ['Votos', nf.format(v)], ['% votos válidos', nf2.format((100 * v) / e.validos) + ' %'],
+    ]);
+  });
 }
 
 function renderSim() {
@@ -253,9 +296,9 @@ function renderSim() {
   const mk = (o) => ids.map((k) => ({ id: k, nombre: e.listas[k][0], color: e.listas[k][1], escanos: o[k] || 0 }));
   const iS = mk(sim), iR = mk(real);
   const lid = (it) => [...it].sort((p, q) => q.escanos - p.escanos)[0];
-  $('#hemi-sim').innerHTML = hemiciclo(escanosOrdenados(iS), { centerTop: 'Simulado', centerBottom: `${lid(iS).nombre}: ${lid(iS).escanos}`, mayoria: 176 });
+  SIMTIP = { e, real, sim };
+  $('#hemi-sim').innerHTML = hemiciclo(escanosOrdenados(iS), { centerTop: 'Real', centerBottom: '', mayoria: 176, interior: escanosOrdenados(iR) });
   $('#hemi-sim-leg').innerHTML = leyendaHemi(iS);
-  $('#hemi-real').innerHTML = hemiciclo(escanosOrdenados(iR), { centerTop: 'Real', centerBottom: `${lid(iR).nombre}: ${lid(iR).escanos}`, mayoria: 176 });
 
   const tv = e.validos;
   const dl = (v) => (v > 0 ? `<td class="pos">+${v}</td>` : v < 0 ? `<td class="neg">−${-v}</td>` : '<td>0</td>');
@@ -263,52 +306,68 @@ function renderSim() {
     filas.map((f) => `<tr><td><span class="sw" style="background:${f.c}"></span>${f.n}</td><td>${nf.format(f.v)}</td><td>${nf2.format(100 * f.v / tv)} %</td><td>${f.r}</td><td>${f.s}</td>${dl(f.s - f.r)}<td>${f.s ? nf.format(Math.round(f.v / f.s)) : '—'}</td></tr>`).join('')}</tbody></table>`;
 }
 
-// ---------- mapa de provincias (cuadrícula) ----------
-// [ine, fila, columna]
-const TILES = [['15',0,1],['27',0,2],['33',0,3],['39',0,4],['48',0,5],['20',0,6],['31',0,7],['22',0,8],['25',0,9],['17',0,10],
-  ['36',1,1],['32',1,2],['24',1,3],['34',1,4],['09',1,5],['01',1,6],['26',1,7],['50',1,8],['43',1,9],['08',1,10],
-  ['49',2,2],['47',2,3],['40',2,4],['42',2,5],['19',2,6],['44',2,7],['12',2,8],['07',2,10],
-  ['37',3,2],['05',3,3],['28',3,4],['16',3,5],['46',3,6],
-  ['10',4,2],['45',4,4],['02',4,5],['03',4,6],
-  ['06',5,2],['13',5,4],['23',5,5],['30',5,6],
-  ['21',6,2],['41',6,3],['14',6,4],['18',6,5],['04',6,6],
-  ['11',7,3],['29',7,4],['52',7,5],['38',7,8],['35',7,9],
-  ['51',8,3]];
+// ---------- mapa de provincias ----------
+let GEO = null, MAPNOMBRE = {}, modalIne = null;
 
 async function renderMap() {
   await cargaSim();
+  if (!GEO) { GEO = await (await fetch('data/mapa.json')).json(); MAPNOMBRE = Object.fromEntries(state.d.provincias.map((p) => [p.ine, p.nombre])); iniMapa(); }
   const i = +$('#map-r').value;
   const e = SIM[i], x = state.d.elecciones[i];
   $('#map-out').textContent = `${mesCompleto[x.mes]} de ${x.anio}`;
   $('#h-map').textContent = `Lista más votada por provincia · ${mesCompleto[x.mes]} de ${x.anio}`;
-  const info = {};
+  const gan = {}, ganp = {};
   e.prov.forEach((p) => {
-    const orden = Object.entries(p.v).sort((a, b) => b[1] - a[1]);
-    info[p.i] = { orden, p };
+    const o = Object.entries(p.v).sort((a, b) => b[1] - a[1]);
+    ganp[p.i] = o[0][0]; gan[o[0][0]] = (gan[o[0][0]] || 0) + 1;
   });
-  const nombres = Object.fromEntries(state.d.provincias.map((p) => [p.ine, p.nombre]));
-  const gan = {};
-  const celdas = TILES.map(([ine, r, c]) => {
-    const f = info[ine]; if (!f) return '';
-    const [k, v] = f.orden[0]; const v2 = f.orden[1]?.[1] || 0;
-    const col = e.listas[k][1]; gan[k] = (gan[k] || 0) + 1;
-    const marg = (100 * (v - v2)) / f.p.n;
-    const top = f.orden.slice(0, 3).map(([kk, vv]) => `${e.listas[kk][0]} ${nf2.format((100 * vv) / f.p.n)} %`).join(' · ');
-    const t = `${nombres[ine]}: ${e.listas[k][0]} (+${nf1.format(marg)} pts sobre la segunda). ${top}`;
-    return `<div class="tile" style="grid-row:${r + 1};grid-column:${c};background:${col}" title="${t.replace(/"/g, '&quot;')}"><span>${nombres[ine].split('/')[0]}</span><small>${nf1.format((100 * v) / f.p.n)} %</small></div>`;
-  }).join('');
-  $('#map').innerHTML = celdas;
+  document.querySelectorAll('#map [data-ine]').forEach((n) => { n.style.fill = e.listas[ganp[n.dataset.ine]][1]; });
   $('#map-leg').innerHTML = Object.entries(gan).sort((a, b) => b[1] - a[1])
     .map(([k, n]) => `<span class="chip" style="--c:${e.listas[k][1]};cursor:default"><i></i>${e.listas[k][0]} <b>${n}</b></span>`).join('');
   $('#tab-map').innerHTML = `<table><thead><tr><th>Provincia</th><th>Más votada</th><th>% votos válidos</th><th>Segunda</th><th>%</th></tr></thead><tbody>${
     e.prov.map((p) => { const o = Object.entries(p.v).sort((a, b) => b[1] - a[1]); const s2 = o[1];
-      return `<tr><td>${nombres[p.i]}</td><td>${e.listas[o[0][0]][0]}</td><td>${nf2.format(100 * o[0][1] / p.n)} %</td><td>${s2 ? e.listas[s2[0]][0] : '—'}</td><td>${s2 ? nf2.format(100 * s2[1] / p.n) + ' %' : '—'}</td></tr>`; }).join('')}</tbody></table>`;
+      return `<tr><td>${MAPNOMBRE[p.i]}</td><td>${e.listas[o[0][0]][0]}</td><td>${nf2.format(100 * o[0][1] / p.n)} %</td><td>${s2 ? e.listas[s2[0]][0] : '—'}</td><td>${s2 ? nf2.format(100 * s2[1] / p.n) + ' %' : '—'}</td></tr>`; }).join('')}</tbody></table>`;
+  if ($('#modal-prov').open && modalIne) abreProv(modalIne);
 }
 
-function pintarBar(clave, id, data, options) {
-  const c = state.charts[clave];
-  if (c) { c.destroy(); }
-  state.charts[clave] = new Chart($('#' + id), { type: 'bar', data, options });
+function iniMapa() {
+  const [bx, by, bx2, by2] = GEO.caja;
+  const paths = GEO.provincias.map((p) => `<path d="${p.d}" data-ine="${p.ine}" tabindex="0" role="button" aria-label="${MAPNOMBRE[p.ine]}"/>`).join('');
+  const extras = GEO.extras.map((x) => `<circle cx="${x.x}" cy="${x.y}" r="9" data-ine="${x.ine}" tabindex="0" role="button" aria-label="${MAPNOMBRE[x.ine]}"/><text x="${x.x + 14}" y="${x.y + 4}" class="mapa-et">${MAPNOMBRE[x.ine]}</text>`).join('');
+  $('#map').innerHTML = `<svg viewBox="0 0 ${GEO.w} ${GEO.h}" role="group"><rect x="${bx}" y="${by}" width="${bx2 - bx}" height="${by2 - by}" class="mapa-caja"/><text x="${bx + 8}" y="${by - 6}" class="mapa-et">Islas Canarias</text>${paths}${extras}</svg>`;
+  ligaTip($('#map'), 'data-ine', (ine) => {
+    const e = SIM[+$('#map-r').value]; const p = e.prov.find((q) => q.i === ine);
+    const o = Object.entries(p.v).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    return tipHtml(MAPNOMBRE[ine], e.listas[o[0][0]][1], o.map(([k, v]) => [e.listas[k][0], nf2.format((100 * v) / p.n) + ' %']).concat([['Pulsa para ver todos los datos', '']]));
+  });
+  $('#map').addEventListener('click', (ev) => { const n = ev.target.closest('[data-ine]'); if (n) abreProv(n.dataset.ine, true); });
+  $('#map').addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { const n = ev.target.closest('[data-ine]'); if (n) { ev.preventDefault(); abreProv(n.dataset.ine, true); } } });
+  $('#mp-x').addEventListener('click', () => $('#modal-prov').close());
+  $('#modal-prov').addEventListener('click', (ev) => { if (ev.target.id === 'modal-prov') $('#modal-prov').close(); });
+}
+
+function abreProv(ine, abrir) {
+  modalIne = ine;
+  const i = +$('#map-r').value, e = SIM[i], x = state.d.elecciones[i];
+  const p = e.prov.find((q) => q.i === ine);
+  const pt = state.d.part_prov[ine]?.[x.id] || [null, null, null];
+  const filas = Object.keys({ ...p.v, ...p.r }).map((k) => ({ k, n: e.listas[k][0], c: e.listas[k][1], v: p.v[k] || 0, r: p.r?.[k] || 0 })).sort((a, b) => b.r - a.r || b.v - a.v);
+  const pc = (v) => (v == null ? '—' : nf2.format(v) + ' %');
+  const kp = (k, v, s = '') => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${s}</div></div>`;
+  const hist = SIM.map((el, j) => {
+    const q = el.prov.find((z) => z.i === ine); const g = Object.entries(q.v).sort((a, b) => b[1] - a[1])[0][0]; const xx = state.d.elecciones[j];
+    return `<button type="button" class="hs${j === i ? ' act' : ''}" data-j="${j}" style="background:${el.listas[g][1]}" title="${mesCompleto[xx.mes]} de ${xx.anio}: ${el.listas[g][0]}" aria-label="${xx.anio}: ${el.listas[g][0]}"><span>${String(xx.anio).slice(2)}</span></button>`;
+  }).join('');
+  $('#mp-t').textContent = `${MAPNOMBRE[ine]} · ${mesCompleto[x.mes]} de ${x.anio}`;
+  $('#mp-body').innerHTML = `
+    <div class="kpis">${kp('Escaños en juego', p.s)}${kp('Votos válidos', nf.format(p.n), `Blancos: ${nf.format(p.b)} (${nf2.format((100 * p.b) / p.n)} %)`)}${kp('Participación final', pc(pt[2]), `14:00: ${pc(pt[0])} · 18:00: ${pc(pt[1])}`)}</div>
+    <div class="tabla-wrap"><table><thead><tr><th>Lista</th><th>Votos</th><th>% válidos</th><th>Escaños</th></tr></thead><tbody>${
+      filas.map((f) => `<tr><td><span class="sw" style="background:${f.c}"></span>${f.n}</td><td>${nf.format(f.v)}</td><td>${nf2.format((100 * f.v) / p.n)} %</td><td>${f.r}</td></tr>`).join('')}</tbody></table></div>
+    <p class="nota">Solo se muestran las listas con al menos un 0,3 % de los votos válidos de la provincia (o con escaño).</p>
+    <h3 class="sub izq">Lista más votada en cada elección (pulsa para cambiar de año)</h3>
+    <div class="hist">${hist}</div>`;
+  $('#mp-body').querySelectorAll('.hs').forEach((b) => b.addEventListener('click', () => { $('#map-r').value = b.dataset.j; renderMap(); }));
+  if (abrir && !$('#modal-prov').open) $('#modal-prov').showModal();
 }
 
 // ---------- común ----------
@@ -327,7 +386,6 @@ function tab(t) {
   $('#p-map').hidden = t !== 'map';
   if (t === 'map') { renderMap().catch(() => { const el = $('#error'); el.hidden = false; el.textContent = 'No se han podido cargar los datos.'; }); return; }
   if (t === 'sim') { cargaSim().then(renderSim).catch(() => { const el = $('#error'); el.hidden = false; el.textContent = 'No se han podido cargar los datos del simulador.'; }); return; }
-  if (t === 'esc') renderHemi();
   (t === 'part' ? renderPart : renderEsc)();
 }
 
@@ -348,6 +406,7 @@ async function boot() {
   sh.innerHTML = d.elecciones.map((e) => `<option value="${e.id}">${mesCompleto[e.mes]} de ${e.anio}</option>`).join('');
   sh.value = d.elecciones[d.elecciones.length - 1].id;
   sh.addEventListener('change', renderHemi);
+  ligaTip($('#hemi'), 'data-k', (k) => { const x = HEMI[k]; return tipHtml(x.nombre, x.color, [['Escaños', `<b>${x.escanos}</b>`], ['Votos', nf.format(x.votos)], ['% votos válidos', nf2.format(x.pct) + ' %']]); });
   $('#map-r').max = d.elecciones.length - 1; $('#map-r').value = d.elecciones.length - 1;
   $('#map-r').addEventListener('input', renderMap);
   // chips

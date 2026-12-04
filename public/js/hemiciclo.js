@@ -16,7 +16,7 @@ export function escanosOrdenados(items) {
     .flatMap((x) => Array.from({ length: x.escanos }, () => ({ id: x.id, color: x.color, label: `${x.nombre} · ${x.escanos} escaños` })));
 }
 
-export function hemiciclo(seats, { total = 350, centerTop = '', centerBottom = '', mayoria = 0 } = {}) {
+export function hemiciclo(seats, { total = 350, centerTop = '', centerBottom = '', mayoria = 0, interior = null } = {}) {
   const N = seats.length;
   const W = 720, H = 390, cx = W / 2, cy = H - 30, R1 = 335, R0 = 125;
   const rows = Math.max(3, Math.round(Math.sqrt(Math.max(N, 1)) / 2.3));
@@ -39,7 +39,7 @@ export function hemiciclo(seats, { total = 350, centerTop = '', centerBottom = '
   const minArc = Math.min(...radii.map((r, i) => (Math.PI * r) / Math.max(counts[i] - 1, 1)));
   const dot = 0.42 * Math.min(gap, minArc);
 
-  const circles = pts.map((p, i) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dot.toFixed(1)}" fill="${esc(seats[i].color)}"><title>${esc(seats[i].label)}</title></circle>`).join('');
+  const circles = pts.map((p, i) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dot.toFixed(1)}" fill="${esc(seats[i].color)}" data-k="${esc(seats[i].id)}"></circle>`).join('');
 
   // líneas de mayoría absoluta: el escaño nº `mayoria` contando desde la izquierda y desde la derecha
   let linea = '';
@@ -51,10 +51,28 @@ export function hemiciclo(seats, { total = 350, centerTop = '', centerBottom = '
       + `<text x="${(x1 + 8).toFixed(1)}" y="${(y1 + 2).toFixed(1)}" class="hemi-lab">mayoría absoluta: ${mayoria}</text>`;
   }
 
+  // hemiciclo simplificado en el hueco: anillo semicircular con un tramo por partido
+  let anillo = '';
+  if (interior && interior.length) {
+    const M = interior.length, ri = 66, ro = 100;
+    const P = (r, a) => `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy - r * Math.sin(a)).toFixed(1)}`;
+    const tramos = [];
+    interior.forEach((x) => { const t = tramos[tramos.length - 1]; if (t && t.id === x.id) t.n++; else tramos.push({ id: x.id, color: x.color, n: 1 }); });
+    let c = 0;
+    anillo = tramos.map((t) => {
+      const g = 0.006;
+      const a0 = Math.PI * (1 - c / M) - g, a1 = Math.PI * (1 - (c + t.n) / M) + g; c += t.n;
+      return `<path d="M ${P(ro, a0)} A ${ro} ${ro} 0 0 1 ${P(ro, a1)} L ${P(ri, a1)} A ${ri} ${ri} 0 0 0 ${P(ri, a0)} Z" fill="${esc(t.color)}" data-k="${esc(t.id)}" data-real="1"/>`;
+    }).join('');
+    if (mayoria && M >= mayoria) {
+      const a = Math.PI * (1 - mayoria / M);
+      anillo += `<line x1="${(cx + (ri - 5) * Math.cos(a)).toFixed(1)}" y1="${(cy - (ri - 5) * Math.sin(a)).toFixed(1)}" x2="${(cx + (ro + 5) * Math.cos(a)).toFixed(1)}" y2="${(cy - (ro + 5) * Math.sin(a)).toFixed(1)}" class="hemi-maj fino"/>`;
+    }
+  }
   const emptyArc = N === 0 ? `<path d="M ${cx - R1} ${cy} A ${R1} ${R1} 0 0 1 ${cx + R1} ${cy}" class="hemi-empty"/>` : '';
   return `<svg class="hemiciclo" viewBox="0 -28 ${W} ${H + 28}" role="img" aria-label="Hemiciclo del Congreso, ${N} de ${total} escaños asignados">
-    ${emptyArc}${circles}${linea}
-    <text x="${cx}" y="${cy - 38}" class="hemi-big${centerTop.length > 4 ? ' largo' : ''}" text-anchor="middle">${esc(centerTop)}</text>
-    <text x="${cx}" y="${cy - 8}" class="hemi-small" text-anchor="middle">${esc(centerBottom)}</text>
+    ${emptyArc}${circles}${linea}${anillo}
+    <text x="${cx}" y="${cy - (interior ? 14 : 38)}" class="hemi-big${centerTop.length > 4 ? ' largo' : ''}${interior ? ' int' : ''}" text-anchor="middle">${esc(centerTop)}</text>
+    <text x="${cx}" y="${cy - 8}" class="hemi-small${interior ? ' int' : ''}" text-anchor="middle">${esc(centerBottom)}</text>
   </svg>`;
 }

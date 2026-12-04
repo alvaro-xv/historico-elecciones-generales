@@ -50,6 +50,7 @@ El «ganador se lo lleva todo» es una aproximación al colegio electoral de EE.
 Mapa por provincia con ganador, comparador entre dos elecciones y participación solo de residentes (necesita los ZIP de mesas).
 
 ## Novedades
-- **Escaños y votos**: hemiciclo por elección (selector de año). Orden de izquierda a derecha editorial y aproximado.
-- **¿Y si…?**: hemiciclo simulado con la línea de mayoría absoluta (176) y hemiciclo pequeño con el resultado real.
-- **Provincias**: cuadrícula de 52 provincias (no es un mapa a escala) coloreada por la lista más votada, con deslizador de elección. Los datos salen de `simulador.json`.
+- **Escaños y votos**: «Hemiciclo» es una pestaña más junto a Escaños, Votos y %, con selector de elección. Al pasar el ratón por un partido: escaños, votos y % de votos válidos.
+- **¿Y si…?**: hemiciclo simulado con la línea de mayoría (176), tooltip por partido y, en el hueco central, el resultado real en versión simplificada (anillo).
+- **Provincias**: mapa real de las 52 provincias (Canarias en recuadro, Ceuta y Melilla con círculo), deslizador de elección y modal al pulsar una provincia con participación, votos, escaños, listas y la serie histórica del ganador.
+- Geometría: paquete npm `es-atlas` (MIT), convertida a SVG con `pipeline/make_mapa.mjs` (requiere `npm i es-atlas topojson-client d3-geo`). `make_sim.py` añade escaños reales y blancos por provincia.

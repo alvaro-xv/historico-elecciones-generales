@@ -53,7 +53,9 @@ for e, g in rp.groupby('eleccion'):
         validos = int(pr.blancos + pr.votos_cand)
         v = gp.groupby('lista')['votos'].sum()
         v = v[v >= 0.003 * validos]  # listas por debajo del 0,3 % provincial no influyen en ningún sistema simulado
-        provs.append(dict(i=ine, s=int(pr.escanos), n=validos, v={k: int(x) for k, x in v.items()}))
+        rs = gp.groupby('lista')['escanos'].sum()
+        provs.append(dict(i=ine, s=int(pr.escanos), n=validos, b=int(pr.blancos), v={k: int(x) for k, x in v.items()},
+                          r={k: int(x) for k, x in rs.items() if x > 0}))
     validos_nac = int(pp[pp.eleccion == e][['blancos', 'votos_cand']].sum().sum())
     out.append(dict(id=e, validos=validos_nac, listas=meta, real={k: int(x) for k, x in real.items() if x > 0},
                     nac={k: int(x) for k, x in nac.items() if x >= 0.0005 * validos_nac}, prov=provs))

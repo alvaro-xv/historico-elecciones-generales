@@ -48,10 +48,11 @@
         <button data-m="e" aria-pressed="true">Escaños</button>
         <button data-m="v" aria-pressed="false">Votos</button>
         <button data-m="p" aria-pressed="false">% de votos válidos</button>
+        <button data-m="h" aria-pressed="false">Hemiciclo</button>
       </div>
       <p class="nota" id="nota-esc"></p>
     </div>
-    <div class="panel">
+    <div class="panel" id="pn-hemi" hidden>
       <div class="cab-panel">
         <h2 id="h-hemi">Hemiciclo</h2>
         <label class="campo">Elección<select id="sel-hemi"></select></label>
@@ -60,13 +61,13 @@
       <div id="hemi-leg" class="chips"></div>
       <p class="nota">Los escaños se colocan de izquierda a derecha con un orden editorial aproximado de los partidos; no refleja la distribución real en el salón de sesiones.</p>
     </div>
-    <div class="panel">
+    <div class="panel" id="pn-lineas">
       <h2 id="h-esc">Evolución de escaños</h2>
       <div id="chips" class="chips" aria-label="Partidos mostrados"></div>
       <div class="lienzo alto"><canvas id="ch-esc" role="img" aria-label="Gráfico de líneas con la evolución por partido en cada elección general"></canvas></div>
       <details class="tabla-det"><summary>Ver como tabla</summary><div class="tabla-wrap" id="tab-esc"></div></details>
     </div>
-    <details class="panel otros">
+    <details class="panel otros" id="pn-otros">
       <summary>Otros partidos con representación alguna vez</summary>
       <div id="chips-otros" class="chips"></div>
       <p class="nota">Los colores de estos partidos no se han comprobado para daltonismo: usa la leyenda y la tabla para distinguirlos.</p>
@@ -102,9 +103,7 @@
       <p class="nota" id="nota-sim"></p>
       <div id="hemi-sim" class="hemi-wrap"></div>
       <div id="hemi-sim-leg" class="chips"></div>
-      <p class="nota">La línea discontinua marca el escaño 176 contando desde la izquierda: la mayoría absoluta de 350 se alcanza con 176 escaños, a partir de ese punto (y, de igual modo, desde la derecha). El orden de los partidos es editorial y aproximado.</p>
-      <h3 class="sub">Resultado real</h3>
-      <div id="hemi-real" class="hemi-wrap peq"></div>
+      <p class="nota">La línea discontinua marca el escaño 176 contando desde la izquierda (mayoría absoluta de 350). En el hueco central, el resultado real en versión simplificada, con su propia marca de mayoría. Pasa el ratón por un partido para ver sus datos. El orden de los partidos es editorial y aproximado.</p>
       <details class="tabla-det" open><summary>Detalle por partido</summary><div class="tabla-wrap" id="tab-sim"></div></details>
     </div>
     <p class="nota">Umbral: porcentaje mínimo de votos válidos en cada circunscripción (en la nacional, sobre el total de España). El «como ahora» solo es exacto con provincias, D’Hondt y 3 %. No se simulan Reino Unido, Alemania, Francia o Irlanda porque hacen falta datos que no tenemos: distritos de un diputado, doble voto, segunda vuelta o preferencias de los votantes.</p>
@@ -115,12 +114,13 @@
       <label class="campo">Elección <output id="map-out"></output>
         <input type="range" id="map-r" min="0" max="15" step="1" value="15" aria-label="Elección">
       </label>
-      <p class="nota">Cada cuadrado es una provincia, colocada de forma aproximada según su situación geográfica (no es un mapa a escala). Color: lista más votada en la provincia.</p>
+      <p class="nota">Color: lista más votada en cada provincia.</p>
     </div>
     <div class="panel">
       <h2 id="h-map">Provincias</h2>
       <div id="map-leg" class="chips"></div>
-      <div id="map" class="tilegrid" role="img" aria-label="Cuadrícula de provincias coloreada por la lista más votada"></div>
+      <div id="map" class="mapa" aria-label="Mapa de provincias de España coloreado por la lista más votada. Pulsa una provincia para ver sus datos."></div>
+      <p class="nota">Pulsa una provincia para ver todos sus datos. Canarias, Ceuta y Melilla están en su posición geográfica o en recuadro; Ceuta y Melilla se destacan con un círculo.</p>
       <details class="tabla-det"><summary>Ver como tabla</summary><div class="tabla-wrap" id="tab-map"></div></details>
     </div>
   </section>
@@ -133,6 +133,8 @@
   <p><strong>Partidos:</strong> las series unen marcas sucesivas de un mismo espacio (por ejemplo AP/PP, o Podemos/Unidas Podemos/Sumar). Es una agrupación editorial; consulta el detalle al pasar el ratón o en la tabla. Un hueco en la línea significa que no concurrió.</p>
 </footer>
 
+<dialog id="modal-prov" aria-labelledby="mp-t"><div class="mp-cab"><h2 id="mp-t"></h2><button type="button" id="mp-x" aria-label="Cerrar">×</button></div><div id="mp-body"></div></dialog>
+<div id="tip" role="tooltip" hidden></div>
 <script src="vendor/chart.umd.min.js"></script>
 <script type="module" src="js/app.js"></script>
 </body>
