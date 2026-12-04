@@ -1,3 +1,4 @@
+import { simula, gallagher } from './sim.js';
 const nf = new Intl.NumberFormat('es-ES');
 const nf1 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const nf2 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -174,6 +175,96 @@ function renderEsc() {
   $('#tab-esc').innerHTML = fams.length ? `<table><thead>${th}</thead><tbody>${tr}</tbody></table>` : '<p class="nota" style="padding:10px">Selecciona al menos un partido.</p>';
 }
 
+
+// ---------- simulador ----------
+const PRESETS = [
+  { id: 'real', t: 'Sistema actual', d: 'Provincias, D’Hondt, 3 %', tipo: 'prov', met: 'dhondt', umb: 3 },
+  { id: 'nac', t: 'Circunscripción única', d: 'Estilo Países Bajos o Israel', tipo: 'nac', met: 'dhondt', umb: 0 },
+  { id: 'nac5', t: 'Única con umbral del 5 %', d: 'Parecido a Alemania (solo lista)', tipo: 'nac', met: 'sainte', umb: 5 },
+  { id: 'sl', t: 'Provincias con Sainte-Laguë', d: 'Estilo Noruega o Suecia', tipo: 'prov', met: 'sainte', umb: 0 },
+  { id: 'gan', t: 'El ganador se lo lleva todo', d: 'Al estilo del colegio electoral de EE. UU.', tipo: 'ganador', met: 'dhondt', umb: 0 },
+];
+let SIM = null;
+
+async function cargaSim() {
+  if (SIM) return;
+  const r = await fetch('data/simulador.json');
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  SIM = await r.json();
+  const sel = $('#sim-el');
+  sel.innerHTML = SIM.map((e, i) => { const x = state.d.elecciones[i]; return `<option value="${e.id}">${mesCompleto[x.mes]} de ${x.anio}</option>`; }).join('');
+  sel.value = SIM[SIM.length - 1].id;
+  $('#presets').replaceChildren(...PRESETS.map((p) => {
+    const b = document.createElement('button'); b.className = 'preset'; b.type = 'button'; b.dataset.id = p.id;
+    b.innerHTML = `${p.t}<small>${p.d}</small>`;
+    b.addEventListener('click', () => { $('#sim-tipo').value = p.tipo; $('#sim-met').value = p.met; $('#sim-umb').value = String(p.umb); renderSim(); });
+    return b;
+  }));
+  ['#sim-el', '#sim-tipo', '#sim-met', '#sim-umb'].forEach((s) => $(s).addEventListener('change', renderSim));
+}
+
+function renderSim() {
+  const e = SIM.find((x) => x.id === $('#sim-el').value);
+  const cfg = { tipo: $('#sim-tipo').value, metodo: $('#sim-met').value, umbral: +$('#sim-umb').value };
+  $('#sim-met').disabled = cfg.tipo === 'ganador';
+  document.querySelectorAll('.preset').forEach((b) => {
+    const p = PRESETS.find((x) => x.id === b.dataset.id);
+    b.setAttribute('aria-pressed', p.tipo === cfg.tipo && (cfg.tipo === 'ganador' || p.met === cfg.metodo) && p.umb === cfg.umbral);
+  });
+  const real = e.real;
+  const sim = simula(e, cfg);
+  const g0 = gallagher(e, real), g1 = gallagher(e, sim);
+  const nPar = (o) => Object.values(o).filter((v) => v > 0).length;
+  const mayoria = (o) => { const k = Object.keys(o).sort((a, b) => o[b] - o[a])[0]; return o[k] >= 176 ? `${e.listas[k][0]} (${o[k]})` : 'Nadie'; };
+  const movidos = Object.keys({ ...real, ...sim }).reduce((a, k) => a + Math.max(0, (sim[k] || 0) - (real[k] || 0)), 0);
+  const kp = (k, v, s) => `<div class="kpi"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${s}</div></div>`;
+  $('#sim-kpis').innerHTML = [
+    kp('Desproporción (Gallagher)', `${nf1.format(g1)}`, `Real: ${nf1.format(g0)} · menor = más proporcional`),
+    kp('Partidos con escaños', `${nPar(sim)}`, `Real: ${nPar(real)}`),
+    kp('Mayoría absoluta (176)', mayoria(sim), `Real: ${mayoria(real)}`),
+    kp('Escaños que cambian', `${movidos}`, 'de 350 respecto al resultado real'),
+  ].join('');
+
+  const ids = [...new Set([...Object.keys(real), ...Object.keys(sim)])].sort((a, b) => Math.max(sim[b] || 0, real[b] || 0) - Math.max(sim[a] || 0, real[a] || 0));
+  const top = ids.slice(0, 18), resto = ids.slice(18);
+  const filas = top.map((k) => ({ k, n: e.listas[k][0], c: e.listas[k][1], r: real[k] || 0, s: sim[k] || 0, v: e.nac[k] || 0 }));
+  if (resto.length) filas.push({ k: '_', n: `Otros (${resto.length})`, c: '#6b7686', r: resto.reduce((a, k) => a + (real[k] || 0), 0), s: resto.reduce((a, k) => a + (sim[k] || 0), 0), v: resto.reduce((a, k) => a + (e.nac[k] || 0), 0) });
+  const x = state.d.elecciones[SIM.indexOf(e)];
+  $('#h-sim').textContent = `Escaños reales y simulados · ${mesCompleto[x.mes]} de ${x.anio}`;
+  $('#nota-sim').textContent = e.id === '1977-06' ? 'En 1977 el motor difiere en un escaño del resultado oficial con las reglas actuales (en Santa Cruz de Tenerife); no se ha podido aclarar el motivo.' : '';
+
+  const datasets = [
+    { label: 'Real', data: filas.map((f) => f.r), backgroundColor: '#6b7686', borderRadius: 3, barPercentage: .9, categoryPercentage: .8 },
+    { label: 'Simulado', data: filas.map((f) => f.s), backgroundColor: filas.map((f) => f.c), borderRadius: 3, barPercentage: .9, categoryPercentage: .8 },
+  ];
+  const tx = css('--text-2');
+  const opts = {
+    indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
+    interaction: { mode: 'index', intersect: false },
+    scales: {
+      x: { beginAtZero: true, grid: { color: css('--grid') }, border: { display: false }, ticks: { color: tx }, title: { display: true, text: 'Escaños', color: tx } },
+      y: { grid: { display: false }, ticks: { color: css('--text'), font: { size: 12 } } },
+    },
+    plugins: {
+      legend: { display: true, position: 'top', align: 'start', labels: { color: css('--text'), boxWidth: 12, boxHeight: 12, generateLabels: () => [
+        { text: 'Real', fontColor: css('--text'), fillStyle: '#6b7686', strokeStyle: '#6b7686', lineWidth: 0 }, { text: 'Simulado (color del partido)', fontColor: css('--text'), fillStyle: '#9aa4b2', strokeStyle: '#9aa4b2', lineWidth: 0 }] } },
+      tooltip: { ...tooltipBase((v) => nf.format(v), () => ''), callbacks: { title: (it) => filas[it[0].dataIndex].n, label: (c) => ` ${c.dataset.label}: ${nf.format(c.parsed.x)} escaños` }, itemSort: undefined },
+    },
+  };
+  pintarBar('sim', 'ch-sim', { labels: filas.map((f) => f.n), datasets }, opts);
+
+  const tv = e.validos;
+  const dl = (v) => (v > 0 ? `<td class="pos">+${v}</td>` : v < 0 ? `<td class="neg">−${-v}</td>` : '<td>0</td>');
+  $('#tab-sim').innerHTML = `<table><thead><tr><th>Partido</th><th>Votos</th><th>% votos válidos</th><th>Real</th><th>Simulado</th><th>Dif.</th><th>Votos/escaño (sim.)</th></tr></thead><tbody>${
+    filas.map((f) => `<tr><td><span class="sw" style="background:${f.c}"></span>${f.n}</td><td>${nf.format(f.v)}</td><td>${nf2.format(100 * f.v / tv)} %</td><td>${f.r}</td><td>${f.s}</td>${dl(f.s - f.r)}<td>${f.s ? nf.format(Math.round(f.v / f.s)) : '—'}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function pintarBar(clave, id, data, options) {
+  const c = state.charts[clave];
+  if (c) { c.destroy(); }
+  state.charts[clave] = new Chart($('#' + id), { type: 'bar', data, options });
+}
+
 // ---------- común ----------
 function pintar(clave, id, data, options) {
   const c = state.charts[clave];
@@ -186,6 +277,8 @@ function tab(t) {
   document.querySelectorAll('[role=tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === t));
   $('#p-part').hidden = t !== 'part';
   $('#p-esc').hidden = t !== 'esc';
+  $('#p-sim').hidden = t !== 'sim';
+  if (t === 'sim') { cargaSim().then(renderSim).catch(() => { const el = $('#error'); el.hidden = false; el.textContent = 'No se han podido cargar los datos del simulador.'; }); return; }
   (t === 'part' ? renderPart : renderEsc)();
 }
 

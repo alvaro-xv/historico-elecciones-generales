@@ -7,6 +7,8 @@ generales al Congreso, con datos oficiales del Ministerio del Interior. Se publi
 - `public/` — la web (HTML + JS sin framework, Chart.js 4 incluido en `public/vendor/`). Sin dependencias en tiempo de ejecución.
 - `public/data/historico.json` — datos que consume la web (se genera, ver abajo).
 - `data/` — CSV limpios: `elecciones`, `participacion_provincia`, `resultados_provincia`, `candidaturas`, `familias`, `resultados_familia_eleccion`, `cera_sin_asignar`.
+- `public/data/simulador.json` — votos por lista y provincia para la pestaña «¿Y si…?».
+- `public/js/sim.js` — motor de simulación (D'Hondt, Sainte-Laguë, Hare, Droop, umbrales, circunscripción única, «el ganador se lo lleva todo», índice de Gallagher).
 - `pipeline/` — scripts que generan todo lo anterior desde las descargas oficiales.
 
 ## Probarla en local
@@ -26,6 +28,7 @@ cd public && python3 -m http.server 8811      # http://127.0.0.1:8811
 python3 pipeline/build.py raw Elecciones-Congreso.xlsx data
 python3 pipeline/equivalencias.py data
 python3 pipeline/make_json.py data public/data/historico.json Elecciones-Congreso.xlsx
+python3 pipeline/make_sim.py data public/data
 ```
 Requiere Python 3 con `pandas` y `openpyxl`.
 
@@ -38,5 +41,10 @@ Requiere Python 3 con `pandas` y `openpyxl`.
 - **CERA:** los votos CERA por partido vienen del Excel de datos abiertos y faltan casi por completo en 2015. No se muestran en la web todavía.
 - No incluye las elecciones del 29 de noviembre de 2026.
 
+## Simulador («¿Y si…?»)
+Reparte los votos reales con otras reglas. Con provincias, D'Hondt y umbral del 3 % reproduce exactamente los escaños reales en 15 de las 16 elecciones;
+en 1977 difiere en un escaño (Santa Cruz de Tenerife) por una causa que no hemos podido aclarar. Es hipotético: no modela voto útil ni cambios en las candidaturas.
+El «ganador se lo lleva todo» es una aproximación al colegio electoral de EE. UU., no su réplica. No se simulan Reino Unido, Alemania, Francia ni Irlanda por falta de datos.
+
 ## Pendiente
-Mapa por provincia con ganador, votos por escaño, comparador entre dos elecciones y simuladores de otros sistemas electorales.
+Mapa por provincia con ganador, comparador entre dos elecciones y participación solo de residentes (necesita los ZIP de mesas).

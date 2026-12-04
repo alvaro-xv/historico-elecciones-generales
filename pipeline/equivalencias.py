@@ -104,6 +104,8 @@ sin = g[g.familia.isna() & (g.escanos > 0)]
 print('GRUPOS CON ESCAÑOS SIN FAMILIA (revisar):', len(sin))
 print(sin[['eleccion', 'siglas', 'denominacion', 'escanos']].to_string())
 
+g[['eleccion', 'cab_nac', 'siglas', 'denominacion', 'familia']].to_csv(out / 'grupos_familia.csv', index=False, encoding='utf-8')
+
 # solo familias que alguna vez han tenido escaños
 con_esc = set(g[g.escanos > 0].familia.dropna())
 g['en_familia_con_representacion'] = g.familia.isin(con_esc)
