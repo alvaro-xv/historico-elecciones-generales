@@ -48,3 +48,8 @@ El «ganador se lo lleva todo» es una aproximación al colegio electoral de EE.
 
 ## Pendiente
 Mapa por provincia con ganador, comparador entre dos elecciones y participación solo de residentes (necesita los ZIP de mesas).
+
+## Novedades
+- **Escaños y votos**: hemiciclo por elección (selector de año). Orden de izquierda a derecha editorial y aproximado.
+- **¿Y si…?**: hemiciclo simulado con la línea de mayoría absoluta (176) y hemiciclo pequeño con el resultado real.
+- **Provincias**: cuadrícula de 52 provincias (no es un mapa a escala) coloreada por la lista más votada, con deslizador de elección. Los datos salen de `simulador.json`.

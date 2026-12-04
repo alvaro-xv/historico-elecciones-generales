@@ -1,4 +1,5 @@
 import { simula, gallagher } from './sim.js';
+import { hemiciclo, escanosOrdenados } from './hemiciclo.js';
 const nf = new Intl.NumberFormat('es-ES');
 const nf1 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const nf2 = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -176,6 +177,22 @@ function renderEsc() {
 }
 
 
+function renderHemi() {
+  const { d } = state;
+  const e = d.elecciones.find((x) => x.id === $('#sel-hemi').value);
+  const items = d.familias.map((f) => ({ id: f.id, nombre: f.nombre, color: f.color, escanos: d.resultados[f.id]?.[e.id]?.e || 0 }));
+  const seats = escanosOrdenados(items);
+  const lider = [...items].sort((a, b) => b.escanos - a.escanos)[0];
+  $('#h-hemi').textContent = `Hemiciclo · ${mesCompleto[e.mes]} de ${e.anio}`;
+  $('#hemi').innerHTML = hemiciclo(seats, { centerTop: `${seats.length}`, centerBottom: `${lider.nombre}: ${lider.escanos}`, mayoria: 176 });
+  $('#hemi-leg').innerHTML = leyendaHemi(items);
+}
+
+function leyendaHemi(items) {
+  return items.filter((x) => x.escanos > 0).sort((a, b) => b.escanos - a.escanos)
+    .map((x) => `<span class="chip" style="--c:${x.color};cursor:default"><i></i>${x.nombre} <b>${x.escanos}</b></span>`).join('');
+}
+
 // ---------- simulador ----------
 const PRESETS = [
   { id: 'real', t: 'Sistema actual', d: 'Provincias, D’Hondt, 3 %', tipo: 'prov', met: 'dhondt', umb: 3 },
@@ -230,33 +247,62 @@ function renderSim() {
   const filas = top.map((k) => ({ k, n: e.listas[k][0], c: e.listas[k][1], r: real[k] || 0, s: sim[k] || 0, v: e.nac[k] || 0 }));
   if (resto.length) filas.push({ k: '_', n: `Otros (${resto.length})`, c: '#6b7686', r: resto.reduce((a, k) => a + (real[k] || 0), 0), s: resto.reduce((a, k) => a + (sim[k] || 0), 0), v: resto.reduce((a, k) => a + (e.nac[k] || 0), 0) });
   const x = state.d.elecciones[SIM.indexOf(e)];
-  $('#h-sim').textContent = `Escaños reales y simulados · ${mesCompleto[x.mes]} de ${x.anio}`;
+  $('#h-sim').textContent = `Escaños simulados · ${mesCompleto[x.mes]} de ${x.anio}`;
   $('#nota-sim').textContent = e.id === '1977-06' ? 'En 1977 el motor difiere en un escaño del resultado oficial con las reglas actuales (en Santa Cruz de Tenerife); no se ha podido aclarar el motivo.' : '';
 
-  const datasets = [
-    { label: 'Real', data: filas.map((f) => f.r), backgroundColor: '#6b7686', borderRadius: 3, barPercentage: .9, categoryPercentage: .8 },
-    { label: 'Simulado', data: filas.map((f) => f.s), backgroundColor: filas.map((f) => f.c), borderRadius: 3, barPercentage: .9, categoryPercentage: .8 },
-  ];
-  const tx = css('--text-2');
-  const opts = {
-    indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
-    interaction: { mode: 'index', intersect: false },
-    scales: {
-      x: { beginAtZero: true, grid: { color: css('--grid') }, border: { display: false }, ticks: { color: tx }, title: { display: true, text: 'Escaños', color: tx } },
-      y: { grid: { display: false }, ticks: { color: css('--text'), font: { size: 12 } } },
-    },
-    plugins: {
-      legend: { display: true, position: 'top', align: 'start', labels: { color: css('--text'), boxWidth: 12, boxHeight: 12, generateLabels: () => [
-        { text: 'Real', fontColor: css('--text'), fillStyle: '#6b7686', strokeStyle: '#6b7686', lineWidth: 0 }, { text: 'Simulado (color del partido)', fontColor: css('--text'), fillStyle: '#9aa4b2', strokeStyle: '#9aa4b2', lineWidth: 0 }] } },
-      tooltip: { ...tooltipBase((v) => nf.format(v), () => ''), callbacks: { title: (it) => filas[it[0].dataIndex].n, label: (c) => ` ${c.dataset.label}: ${nf.format(c.parsed.x)} escaños` }, itemSort: undefined },
-    },
-  };
-  pintarBar('sim', 'ch-sim', { labels: filas.map((f) => f.n), datasets }, opts);
+  const mk = (o) => ids.map((k) => ({ id: k, nombre: e.listas[k][0], color: e.listas[k][1], escanos: o[k] || 0 }));
+  const iS = mk(sim), iR = mk(real);
+  const lid = (it) => [...it].sort((p, q) => q.escanos - p.escanos)[0];
+  $('#hemi-sim').innerHTML = hemiciclo(escanosOrdenados(iS), { centerTop: 'Simulado', centerBottom: `${lid(iS).nombre}: ${lid(iS).escanos}`, mayoria: 176 });
+  $('#hemi-sim-leg').innerHTML = leyendaHemi(iS);
+  $('#hemi-real').innerHTML = hemiciclo(escanosOrdenados(iR), { centerTop: 'Real', centerBottom: `${lid(iR).nombre}: ${lid(iR).escanos}`, mayoria: 176 });
 
   const tv = e.validos;
   const dl = (v) => (v > 0 ? `<td class="pos">+${v}</td>` : v < 0 ? `<td class="neg">−${-v}</td>` : '<td>0</td>');
   $('#tab-sim').innerHTML = `<table><thead><tr><th>Partido</th><th>Votos</th><th>% votos válidos</th><th>Real</th><th>Simulado</th><th>Dif.</th><th>Votos/escaño (sim.)</th></tr></thead><tbody>${
     filas.map((f) => `<tr><td><span class="sw" style="background:${f.c}"></span>${f.n}</td><td>${nf.format(f.v)}</td><td>${nf2.format(100 * f.v / tv)} %</td><td>${f.r}</td><td>${f.s}</td>${dl(f.s - f.r)}<td>${f.s ? nf.format(Math.round(f.v / f.s)) : '—'}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// ---------- mapa de provincias (cuadrícula) ----------
+// [ine, fila, columna]
+const TILES = [['15',0,1],['27',0,2],['33',0,3],['39',0,4],['48',0,5],['20',0,6],['31',0,7],['22',0,8],['25',0,9],['17',0,10],
+  ['36',1,1],['32',1,2],['24',1,3],['34',1,4],['09',1,5],['01',1,6],['26',1,7],['50',1,8],['43',1,9],['08',1,10],
+  ['49',2,2],['47',2,3],['40',2,4],['42',2,5],['19',2,6],['44',2,7],['12',2,8],['07',2,10],
+  ['37',3,2],['05',3,3],['28',3,4],['16',3,5],['46',3,6],
+  ['10',4,2],['45',4,4],['02',4,5],['03',4,6],
+  ['06',5,2],['13',5,4],['23',5,5],['30',5,6],
+  ['21',6,2],['41',6,3],['14',6,4],['18',6,5],['04',6,6],
+  ['11',7,3],['29',7,4],['52',7,5],['38',7,8],['35',7,9],
+  ['51',8,3]];
+
+async function renderMap() {
+  await cargaSim();
+  const i = +$('#map-r').value;
+  const e = SIM[i], x = state.d.elecciones[i];
+  $('#map-out').textContent = `${mesCompleto[x.mes]} de ${x.anio}`;
+  $('#h-map').textContent = `Lista más votada por provincia · ${mesCompleto[x.mes]} de ${x.anio}`;
+  const info = {};
+  e.prov.forEach((p) => {
+    const orden = Object.entries(p.v).sort((a, b) => b[1] - a[1]);
+    info[p.i] = { orden, p };
+  });
+  const nombres = Object.fromEntries(state.d.provincias.map((p) => [p.ine, p.nombre]));
+  const gan = {};
+  const celdas = TILES.map(([ine, r, c]) => {
+    const f = info[ine]; if (!f) return '';
+    const [k, v] = f.orden[0]; const v2 = f.orden[1]?.[1] || 0;
+    const col = e.listas[k][1]; gan[k] = (gan[k] || 0) + 1;
+    const marg = (100 * (v - v2)) / f.p.n;
+    const top = f.orden.slice(0, 3).map(([kk, vv]) => `${e.listas[kk][0]} ${nf2.format((100 * vv) / f.p.n)} %`).join(' · ');
+    const t = `${nombres[ine]}: ${e.listas[k][0]} (+${nf1.format(marg)} pts sobre la segunda). ${top}`;
+    return `<div class="tile" style="grid-row:${r + 1};grid-column:${c};background:${col}" title="${t.replace(/"/g, '&quot;')}"><span>${nombres[ine].split('/')[0]}</span><small>${nf1.format((100 * v) / f.p.n)} %</small></div>`;
+  }).join('');
+  $('#map').innerHTML = celdas;
+  $('#map-leg').innerHTML = Object.entries(gan).sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => `<span class="chip" style="--c:${e.listas[k][1]};cursor:default"><i></i>${e.listas[k][0]} <b>${n}</b></span>`).join('');
+  $('#tab-map').innerHTML = `<table><thead><tr><th>Provincia</th><th>Más votada</th><th>% votos válidos</th><th>Segunda</th><th>%</th></tr></thead><tbody>${
+    e.prov.map((p) => { const o = Object.entries(p.v).sort((a, b) => b[1] - a[1]); const s2 = o[1];
+      return `<tr><td>${nombres[p.i]}</td><td>${e.listas[o[0][0]][0]}</td><td>${nf2.format(100 * o[0][1] / p.n)} %</td><td>${s2 ? e.listas[s2[0]][0] : '—'}</td><td>${s2 ? nf2.format(100 * s2[1] / p.n) + ' %' : '—'}</td></tr>`; }).join('')}</tbody></table>`;
 }
 
 function pintarBar(clave, id, data, options) {
@@ -278,7 +324,10 @@ function tab(t) {
   $('#p-part').hidden = t !== 'part';
   $('#p-esc').hidden = t !== 'esc';
   $('#p-sim').hidden = t !== 'sim';
+  $('#p-map').hidden = t !== 'map';
+  if (t === 'map') { renderMap().catch(() => { const el = $('#error'); el.hidden = false; el.textContent = 'No se han podido cargar los datos.'; }); return; }
   if (t === 'sim') { cargaSim().then(renderSim).catch(() => { const el = $('#error'); el.hidden = false; el.textContent = 'No se han podido cargar los datos del simulador.'; }); return; }
+  if (t === 'esc') renderHemi();
   (t === 'part' ? renderPart : renderEsc)();
 }
 
@@ -295,6 +344,12 @@ async function boot() {
   const sel = $('#sel-prov');
   sel.innerHTML = '<option value="ES">España (total)</option>' + d.provincias.map((p) => `<option value="${p.ine}">${p.nombre}</option>`).join('');
   sel.addEventListener('change', () => { state.prov = sel.value; renderPart(); });
+  const sh = $('#sel-hemi');
+  sh.innerHTML = d.elecciones.map((e) => `<option value="${e.id}">${mesCompleto[e.mes]} de ${e.anio}</option>`).join('');
+  sh.value = d.elecciones[d.elecciones.length - 1].id;
+  sh.addEventListener('change', renderHemi);
+  $('#map-r').max = d.elecciones.length - 1; $('#map-r').value = d.elecciones.length - 1;
+  $('#map-r').addEventListener('input', renderMap);
   // chips
   d.familias.filter((f) => f.principal).forEach((f) => state.visibles.add(f.id));
   pintaChips();

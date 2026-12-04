@@ -19,6 +19,7 @@
       <button role="tab" id="t-part" aria-selected="true" aria-controls="p-part" data-tab="part">Participación</button>
       <button role="tab" id="t-esc" aria-selected="false" aria-controls="p-esc" data-tab="esc">Escaños y votos</button>
       <button role="tab" id="t-sim" aria-selected="false" aria-controls="p-sim" data-tab="sim">¿Y si…?</button>
+      <button role="tab" id="t-map" aria-selected="false" aria-controls="p-map" data-tab="map">Provincias</button>
     </nav>
   </div>
 </header>
@@ -49,6 +50,15 @@
         <button data-m="p" aria-pressed="false">% de votos válidos</button>
       </div>
       <p class="nota" id="nota-esc"></p>
+    </div>
+    <div class="panel">
+      <div class="cab-panel">
+        <h2 id="h-hemi">Hemiciclo</h2>
+        <label class="campo">Elección<select id="sel-hemi"></select></label>
+      </div>
+      <div id="hemi" class="hemi-wrap"></div>
+      <div id="hemi-leg" class="chips"></div>
+      <p class="nota">Los escaños se colocan de izquierda a derecha con un orden editorial aproximado de los partidos; no refleja la distribución real en el salón de sesiones.</p>
     </div>
     <div class="panel">
       <h2 id="h-esc">Evolución de escaños</h2>
@@ -90,10 +100,29 @@
     <div class="panel">
       <h2 id="h-sim">Escaños reales y simulados</h2>
       <p class="nota" id="nota-sim"></p>
-      <div class="lienzo sim"><canvas id="ch-sim" role="img" aria-label="Barras comparando los escaños reales y los simulados por partido"></canvas></div>
+      <div id="hemi-sim" class="hemi-wrap"></div>
+      <div id="hemi-sim-leg" class="chips"></div>
+      <p class="nota">La línea discontinua marca el escaño 176 contando desde la izquierda: la mayoría absoluta de 350 se alcanza con 176 escaños, a partir de ese punto (y, de igual modo, desde la derecha). El orden de los partidos es editorial y aproximado.</p>
+      <h3 class="sub">Resultado real</h3>
+      <div id="hemi-real" class="hemi-wrap peq"></div>
       <details class="tabla-det" open><summary>Detalle por partido</summary><div class="tabla-wrap" id="tab-sim"></div></details>
     </div>
     <p class="nota">Umbral: porcentaje mínimo de votos válidos en cada circunscripción (en la nacional, sobre el total de España). El «como ahora» solo es exacto con provincias, D’Hondt y 3 %. No se simulan Reino Unido, Alemania, Francia o Irlanda porque hacen falta datos que no tenemos: distritos de un diputado, doble voto, segunda vuelta o preferencias de los votantes.</p>
+  </section>
+
+  <section id="p-map" role="tabpanel" aria-labelledby="t-map" hidden>
+    <div class="barra">
+      <label class="campo">Elección <output id="map-out"></output>
+        <input type="range" id="map-r" min="0" max="15" step="1" value="15" aria-label="Elección">
+      </label>
+      <p class="nota">Cada cuadrado es una provincia, colocada de forma aproximada según su situación geográfica (no es un mapa a escala). Color: lista más votada en la provincia.</p>
+    </div>
+    <div class="panel">
+      <h2 id="h-map">Provincias</h2>
+      <div id="map-leg" class="chips"></div>
+      <div id="map" class="tilegrid" role="img" aria-label="Cuadrícula de provincias coloreada por la lista más votada"></div>
+      <details class="tabla-det"><summary>Ver como tabla</summary><div class="tabla-wrap" id="tab-map"></div></details>
+    </div>
   </section>
 
 </main>
